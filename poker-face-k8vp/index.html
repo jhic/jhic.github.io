@@ -157,7 +157,8 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
     line.push(skinAt(a*.345,-.635-.021*a*a+.008*sin(4*a),.012));
   }
   rope(h,lip,line,.023,.019);
-  rope(h,0xda886f,[-.19,-.1,0,.1,.19].map(x=>skinAt(x,-.689+.42*x*x,.007)),.019,.018);
+  rope(h,0xd5816a,[-.225,-.14,-.07,0,.07,.14,.225].map(x=>
+    skinAt(x,-.674+.24*x*x+.006*sin(11*x),.002)),.016,.014);
   // Short bits of clay pressed into the jaw for five o'clock shadow.
   let state=85;
   const rand=()=>((state=state*16807%2147483647)/2147483647);
@@ -183,8 +184,8 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
   const neck=[];
   for(let j=-15;j<=15;j++){
     const a=j/15;
-    const x=.704*a,y=1.456+.169*a*a;
-    neck.push([x,y,surface(top,x,y)+.002]);
+    const x=.704*a,y=1.41+.215*a*a;
+    neck.push([x,y,surface(top,x,y)+.016]);
   }
   rope(man,0xf16a9b,neck,.052);
 
