@@ -123,17 +123,20 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
       ball(0,-.061,.49,left?.102:.092,.082,.112),
       ...[-1,1].map(s=>ball(s*.29,-.136,.272,.171,.15,.13)));
     model(h,'face'+left,shape,[-.65,-.62,-.58,.65,.66,.68],skin,42,0,0,0,
-      {material:{hand:1,grip:.21,boil:.0016},flats:9,lumps:.56});
-    const eyes=[],brows=[];
+      {material:{hand:1,grip:.21,boil:.0016},flats:0,lumps:.47});
+    const eyes=[],brows=[],lids=[];
     for(const s of [-1,1]) {
       oval(h,skin,s*.531,-.056,-.008,.099,.139,.085);
       oval(h,left?0xe69278:0xcc735c,s*.551,-.056,.057,.052,.084,.021);
       const eye=put(h,kit.eye(left?.112:.117,{pupilSize:.526,white:0xfff9ec,pupil:0x282127}),s*.189,.036,.449);
       eyes.push(eye);
+      const lid=group(h,s*.189,.027,.467);
+      rope(lid,plum,[[-.077,.008,s*.027],[0,-.014,0],[.077,.008,-s*.037]],.012);
+      lids.push(lid);
       const brow=group(h,s*.194,left?.257:.222,.401);
       rope(brow,hair,[[-s*.091,-.011,.031],[-s*.019,.019,.009],[s*.052,.014,-.021],[s*.115,-.018,-.055]],left?.022:.034,left?.016:.023);
       brows.push(brow);
-      const blush=oval(h,left?0xf0967d:0xde806c,s*.324,-.14,.393,.079,.035,.018);
+      const blush=oval(h,left?0xf0967d:0xde806c,s*.324,-.14,.398,.073,.035,.022);
       blush.rotation.y=s*.53;
       if(left) {
         arch(h,0x352f33,s*.203,.026,.551,.176,.128,-s*.051,.019);
@@ -168,25 +171,25 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
       for(let k=0;k<4;k++)oval(h,hair,-.28+k*.181,.612+.033*sin(k*1.8),.102,.174,.116,.183);
     }
     // Pinch the smile into a curved strip following the cheeks.
-    const smile=group(h,0,-.211,.448);
+    const smile=group(h,0,-.225,.469);
     const points=[];
-    for(let i=-6;i<=6;i++) {const a=i/6;points.push([a*.195,.065*a*a-.041,-.048*a*a]);}
+    for(let i=-6;i<=6;i++) {const a=i/6;points.push([a*.191,.071*a*a-.041,-.023*a*a]);}
     rope(smile,plum,points,.019);
     if(!left){
-      oval(smile,plum,0,-.027,-.009,.157,.06,.029);
-      oval(smile,cream,0,-.012,.013,.128,.023,.016);
+      oval(smile,plum,0,-.027,-.012,.157,.06,.031);
+      oval(smile,cream,0,-.012,.012,.119,.021,.015);
     }
-    return {h,eyes,brows,smile};
+    return {h,eyes,lids,brows,smile};
   }
 
   function outfit(left) {
     const skin=left?0xf4b58e:0xe4a17c, shirt=left?0xc2c8e7:0x242737;
     const pants=left?0x737583:0x292934, shoe=left?0x302e35:0xfcf4df;
-    const base=group(scene,left?-.645:.658,0,left?.023:0);
+    const base=group(scene,left?-.717:.727,0,left?.023:0);
     base.name=left?'Coffee':'Sneakers';
     base.rotation.y=left?.103:-.117;
     const body=group(base,0,1.15,0);
-    const {h,eyes,brows,smile}=face(body,left,skin);
+    const {h,eyes,lids,brows,smile}=face(body,left,skin);
     const height=left?1.025:1.112;
     const torso=op.blend(.122,ball(0,.42,0,left?.462:.429,.642,left?.353:.302),
       sd.capsule([-.27,height-.24,0],[.27,height-.24,0],.245),
@@ -255,7 +258,7 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
       for(let k=0;k<3;k++)oval(coffee,skin,-.073,-.084+.052*k,.092,.111-k*.006,.035,.048).rotation.z=.12;
       oval(coffee,skin,-.115,.065,-.006,.066,.071,.052);
     }
-    return {body,h,eyes,brows,tag,smile,left};
+    return {body,h,eyes,lids,brows,tag,smile,left};
   }
 
   // The atrium, built in layers so the portrait stays in front of the four blocks.
@@ -314,7 +317,7 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
   const glance=(t,start,stop)=>smooth(t,start,start+.42)*(1-smooth(t,stop,stop+.42));
   function update(t) {
     const u=t*tau/12;
-    for(const {body,h,eyes,brows,tag,smile,left} of friends){
+    for(const {body,h,eyes,lids,brows,tag,smile,left} of friends){
       const side=left?1:-1, w=u*(left?3:4)+(left?.51:1.6);
       const first=left?3.12:3.69,second=left?9.54:9.16;
       const look=dt=>glance(t+dt,first,left?5.55:5.15)+glance(t+dt,second,left?10.53:10.26);
@@ -325,13 +328,13 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
       body.position.y=1.15+.011*sin(w);
       body.rotation.z=.01*sin(w)-side*.023*g;
       h.rotation.order='YXZ';
-      h.rotation.y=side*(-.057+.822*g)+.018*sin(w);
+      h.rotation.y=side*(-.057+.861*g)+.018*sin(w);
       h.rotation.x=-.041+.014*sin(w+.55)-side*.059*g+.046*sin(6*u)*g;
       h.rotation.z=side*(.021+.056*g)+.012*cos(w);
       eyes.forEach((eye,i)=>{
         eye.rotation.y=side*(.03+.52*eyesFirst)+.017*cos(5*u)-.05*(i===1?1:-1);
         eye.rotation.x=-.029-side*.095*eyesFirst;
-        eye.scale.y=1-.963*blink;
+        eye.visible=blink<.93; lids[i].visible=!eye.visible; eye.scale.y=1-.91*blink;
         brows[i].position.y=(left?.257:.222)+.033*g*(i===1?.72:1.15)-.008*blink;
       });
       smile.scale.y=1+.158*g;
@@ -339,7 +342,7 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
     }
   }
   function resize(a) {
-    kit.frame(camera,a,{target:[0,1.743,0],dir:[0,.066,1],width:3.375,height:4.226,fov:26,tallFov:26});
+    kit.frame(camera,a,{target:[0,1.743,0],dir:[0,.066,1],width:3.59,height:4.226,fov:26,tallFov:26});
     scene.fog.near=camera.position.z+1.53;
     scene.fog.far=scene.fog.near+7.65;
   }
