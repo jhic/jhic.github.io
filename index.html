@@ -12,7 +12,7 @@ body{background:#faf5e9;color:#312827;margin:0;font:500 16px/1.5 system-ui,sans-
 main{width:min(92%,1240px,153svh);margin:auto;padding-bottom:2rem}
 header,footer{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
 header{padding:clamp(14px,3vh,34px) 0}
-strong{font:900 2.1rem/1.1 system-ui,sans-serif;letter-spacing:-.085em}
+strong{font:850 2.1rem/1.1 system-ui,sans-serif;letter-spacing:-.055em}
 strong span,h1 span{color:#d94d32}
 a{color:inherit;text-decoration-thickness:1px;text-underline-offset:4px}
 a:hover{color:#b2341c}
@@ -52,7 +52,7 @@ small{color:#68584b;font-size:.91rem}
 <script type="module">
 const canvas=document.querySelector('canvas'), button=document.querySelector('button'), note=document.querySelector('#status');
 try {
-  const [{mountStage},scene]=await Promise.all([import('./clay/stage/stage.js'), import('./jog.js?v=1')]);
+  const [{mountStage},scene]=await Promise.all([import('./clay/stage/stage.js'), import('./jog.js?v=2')]);
   const params=new URLSearchParams(), t=new URLSearchParams(location.search).get('t');
   if(t!==null && Number.isFinite(+t)) params.set('t',String(Math.max(0,+t)%8));
   await mountStage({canvas,scene,button,note,keys:true,params,maxPixels:1800000});

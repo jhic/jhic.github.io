@@ -1,15 +1,15 @@
 // "Josh goes for a sunny morning jog with two very determined, very friendly zombies."
 export const meta = {
   size: [1440,810], seconds: 8, loop: true, fps: 12, still: 0,
-  light: 'morning', set: {size: 10, shadowSize: 6.2},
-  lens: {focus: .51, band: .285, blur: 3.4, grain: .035, vignette: .13}
+  light: 'morning', set: {size: 10, shadowSize: 6.2, lampSize: .062},
+  lens: {focus: .51, band: .285, blur: 3.4, grain: .022, vignette: .13}
 };
 
 export function build({THREE: T, kit, scene, camera, aspect, set}) {
   const {sd, op, piece} = kit;
   const {sin, cos, PI, sqrt, max, min} = Math, tau = 2*PI;
   const cream=0xfff5d9, ink=0x312332, hair=0x38272a, red=0xd94e38,
-    green=0x97c765, peach=0xf3aa84, navy=0x222d46, yellow=0xffbd38;
+    green=0x97c765, peach=0xf8b999, navy=0x222d46, yellow=0xffbd38;
   let seed=32;
   function put(parent, o, x=0,y=0,z=0) {
     parent.add(o); o.position.set(x,y,z); return o;
@@ -17,7 +17,7 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
   const group=(parent,...p)=>put(parent,new T.Group(),...p);
   const models=new Map(), materials=new Map();
   function mat(c) {
-    if(!materials.has(c)) materials.set(c,kit.clay(c,{scale:3.6,detail:1.1,prints:.72,boil:.002}));
+    if(!materials.has(c)) materials.set(c,kit.clay(c,{scale:1.27,detail:.57,prints:.54,boil:.0015}));
     return materials.get(c);
   }
   function cast(parent,geometry,color,x,y,z) {
@@ -66,15 +66,15 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
     for(const s of [-1,1]) {
       oval(head,skin,s*.483,-.09,0,.105,.135,.087);
       oval(head,zed?0x588f63:0xdf796b,s*.51,-.085,.062,.055,.077,.028);
-      const r=zed?(s===1?.144:.172):.13;
+      const r=zed?(s===1?.144:.172):.128;
       if(zed) oval(head,id===1?0x53885a:0x397e76,s*.18,.017,.406,r*1.18,r*1.22,.074);
-      const eye=put(head,kit.eye(r,{white:cream,pupil:0x271d22,pupilSize:zed?.36:.49}),s*.172,.02+(zed?s*.025:0),.436);
+      const eye=put(head,kit.eye(r,{white:cream,pupil:0x271d22,pupilSize:zed?.36:.49}),s*.165,.02+(zed?s*.025:0),zed?.424:.406);
       eyes.push(eye);
       if(!zed) {
         const brow=group(head,s*.177,.21,.405);
         rope(brow,hair,[[-.098,-s*-.014,-s*-.038],[0,.028,0],[.088,-s*.026,-s*.039]],.027,.023);
         brows.push(brow);
-        oval(head,0xf18e77,s*.303,-.145,.343,.081,.038,.025).rotation.y=s*.63;
+        oval(head,0xf18e77,s*.303,-.145,.346,.077,.044,.031).rotation.y=s*.63;
       } else {
         for(let i=0;i<3;i++) oval(head, id===1?0x6ba14f:0x499888,s*(.29+i*.042),-.205+i*.045,.33-i*.031,.024+i*.005);
       }
@@ -85,12 +85,11 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
     oval(jaw,0xf57673,0,-.062,.032,zed?.1:.062,.037,.018);
     if(zed) {
       for(const s of [-1,1]) block(jaw,cream,s*.086,.06,.044,.037,s>0?.042:.055,.02,.016).rotation.z=s*.16;
-      rope(head,0x43664b,[[-.37,.245,.222],[-.218,.301,.313],[-.046,.348,.362]],.012);
-      for(let k=0;k<3;k++) {
-        const x=-.312+.094*k,y=.268+.031*k,z=.265+k*.04;
-        rope(head,ink,[[x-.018,y+.034,z-.04],[x+.012,y-.037,z+.041]],.013);
-      }
       if(id===1) {
+        const surface=(x,y)=>[x,y,.468*sqrt(1-(x/.51)**2-((y-.045)/.505)**2)+.009];
+        const mark=(q,h=0)=>surface(-.355+.34*q-.027*h,.212+.131*q+.037*h);
+        rope(head,0x496341,[0,.25,.5,.75,1].map(q=>mark(q)),.012);
+        for(const q of [.23,.5,.77]) rope(head,0x3e4233,[mark(q,-1),mark(q),mark(q,1)],.014);
         for(let k=-1;k<=1;k++) rope(head,0x345844,[[k*.06,.508,.008],[k*.11-.034,.636,.016],[k*.132-.09,.652+.035*k,0]],.028,.014);
       } else {
         const cap=group(head,0,.347,-.048);cap.rotation.z=.24;
@@ -159,13 +158,16 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
       }
       arms.push({s,shoulder,elbow,hand});
     }
+    const contact=put(scene,new T.Mesh(new T.PlaneGeometry(1.65*scale,.85*scale),new T.MeshBasicMaterial({
+      map:shade,transparent:true,opacity:.5,color:0x572c12,depthWrite:false})));
+    contact.rotation.x=-PI/2;
     const dust=[];
     for(let i=0;i<3;i++){
       const puff=oval(scene,0xffe3ad,0,0,0,.09);puff.castShadow=false; dust.push(puff);
     }
     const sweat=[];
     if(!zombie) for(let i=0;i<2;i++) {
-      const drop=oval(scene,0x79d9ef,0,0,0,.05,.113,.05);
+      const drop=oval(scene,0x32c6ea,0,0,0,.05,.113,.05);
       sweat.push(drop);
     }
     return function pose(t,narrow) {
@@ -173,7 +175,9 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
         bounce=cos(a)**2, turn=1-T.MathUtils.smoothstep(cos(u*2+.23),-.55,.1),
         stride=zombie?.43:.58;
       root.position.x=([1.72,-.45,-2.41][id]+[.29*sin(u),.225*sin(u+.68),.19*cos(2*u)][id])*(narrow?.9:1);
-      pelvis.position.y=.918+.093*bounce;
+      pelvis.position.y=.903+.074*bounce;
+      contact.position.set(root.position.x,.009,root.position.z);
+      contact.material.opacity=.56-.19*bounce;
       chest.rotation.x=(zombie?.22:.168)+.039*cos(2*a);
       chest.rotation.y=-.12*cos(a);
       chest.scale.y=.978+.035*bounce;
@@ -191,12 +195,13 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
       for(const {s,hip,knee,foot} of legs) {
         const p=a+(s<0?PI:0), swing=cos(p);
         // Two-link knee solve. Keep the supporting shoe flat, fold the trailing leg.
-        const forward=stride*swing, lift=.26*max(0,-sin(p))**2+.17*max(0,-swing)**2;
-        const down=min(pelvis.position.y-.15-lift,sqrt(.887**2-forward**2));
+        const forward=stride*swing*(.59+.41*bounce);
+        const lift=.28*max(0,-sin(p))**2+.218*max(0,-swing)**2;
+        const down=min(pelvis.position.y-.145-lift,sqrt(.887**2-forward**2));
         const bend=Math.acos(T.MathUtils.clamp((forward**2+down**2-.45**2-.44**2)/(.9*.44),-1,1));
         hip.rotation.x=-Math.atan2(forward,down)-Math.atan2(.44*sin(bend),.45+.44*cos(bend));
         knee.rotation.x=bend;
-        foot.rotation.x=-bend-hip.rotation.x+.86*max(0,-swing)**2-.21*max(0,swing)**3;
+        foot.rotation.x=-bend-hip.rotation.x+.71*max(0,-swing)**2-.21*max(0,swing)**3;
       }
       for(const {s,shoulder,elbow,hand} of arms) {
         shoulder.rotation.z=s*(zombie?.18:.21);
@@ -211,11 +216,15 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
       });
       sweat.forEach((o,i)=>{
         const f=(t*1.5+i*.5)%1, r=.057*sin(PI*f)*turn;
-        o.position.set(root.position.x-.34-.44*f,2.58+.27*sin(f*PI)+i*.21,z+.24);
+        o.position.set(root.position.x-.38-.48*f,2.49+.26*sin(f*PI)+i*.21,z+.24);
         o.scale.set(r,r*2,r);o.rotation.z=1.11-.51*i;
       });
     };
   }
+  const mask=new Uint8Array(64*64*4).fill(255);
+  for(let y=0;y<64;y++) for(let x=0;x<64;x++)
+    mask[4*(64*y+x)+3]=Math.round(255*max(0,1-((x-31.5)**2+(y-31.5)**2)/1024)**2);
+  const shade=new T.DataTexture(mask,64,64);shade.magFilter=T.LinearFilter;shade.needsUpdate=true;
   const runners=[runner(0,peach,navy,0x405574,red,1,.27),
     runner(1,green,0xdb614c,0x4e4265,0x452f37,.915,-.17),
     runner(2,0x6bbba1,0x93649d,0x334567,0xdd7c32,.745,.27)];
@@ -223,8 +232,11 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
   // Three loops of passing scenery. Each prop wraps outside the camera frustum.
   set.backdrop.visible=false;
   scene.background=new T.Color(0x9ed9e8);
-  scene.fog=new T.Fog(0xc4e6e3,10.6,22);
-  set.key.position.set(-4.7,8.4,4.2);
+  scene.fog=new T.Fog(0x9ed9e8,10.2,20);
+  set.key.position.set(-6.2,10.7,7.9);
+  set.fill.intensity=1.61;
+  set.rim.intensity=1.19;
+  set.key.color.set(0xffedd6);
   const moving=[];
   function track(x,z,length=20,cycles=1){
     const g=group(scene,x,0,z);
@@ -311,6 +323,7 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
   function resize(a) {
     narrow=a<1.47;
     kit.frame(camera,a,{target:[0,1.502,0],dir:[0,.145,1],width:narrow?6.64:7.86,height:4.04,fov:27});
+    scene.fog.near=camera.position.z+1.15;scene.fog.far=scene.fog.near+9.8;
     update(current);
   }
   resize(aspect);
