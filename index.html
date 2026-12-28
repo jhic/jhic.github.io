@@ -1,27 +1,66 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Personal projects and experiments by jhic.">
-  <title>jhic — Projects &amp; experiments</title>
-  <style>
-    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-    body { margin: 0; background: #f8f7f3; color: #202520; }
-    main { max-width: 720px; margin: 0 auto; padding: 16vh 28px 64px; }
-    h1 { font-size: clamp(3rem, 9vw, 5rem); letter-spacing: -.075em; margin: 0 0 1rem; line-height: 1; }
-    p { font-size: 1.15rem; line-height: 1.65; color: #586158; }
-    a { color: inherit; text-underline-offset: 4px; }
-    .rule { width: 48px; height: 4px; background: #507765; border: 0; margin: 0 0 32px; }
-    @media (prefers-color-scheme: dark) { body { background: #171b18; color: #eff2ed; } p { color: #b5c0b7; } .rule { background: #8cbaa1; } }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf5e9">
+<title>jhic. — Just out for a jog.</title>
+<meta name="description" content="A morning jog with the undead. A little stop-motion clay scene for jhic's homepage.">
+<style>
+*{box-sizing:border-box}
+body{background:#faf5e9;color:#312827;margin:0;font:500 16px/1.5 system-ui,sans-serif}
+main{width:min(92%,1240px,153svh);margin:auto;padding-bottom:2rem}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
+header{padding:clamp(14px,3vh,34px) 0}
+strong{font:900 2.1rem/1.1 system-ui,sans-serif;letter-spacing:-.085em}
+strong span,h1 span{color:#d94d32}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:#b2341c}
+header a{font-weight:650;text-decoration:none}
+header a span{font-size:1.25rem}
+figure{position:relative;isolation:isolate;margin:0;overflow:hidden;border-radius:clamp(16px,2vw,30px);background:#addce5;aspect-ratio:1.86}
+canvas{width:100%;height:100%;display:block}
+#status{position:absolute;inset:0;display:grid;place-items:center;color:#304643;font-weight:650;text-align:center;padding:22px;pointer-events:none}
+button{position:absolute;right:18px;bottom:18px;border:none;border-radius:50%;width:46px;height:46px;color:#352b26;background:#fff9ed;box-shadow:0 3px 5px #48260036;cursor:pointer;font-size:0}
+button:hover{transform:scale(1.06)}
+button:before{content:"";display:inline-block;border:solid currentColor;border-width:0 4px;width:5px;height:16px;border-radius:1px}
+button[aria-label=Play]:before{border-width:9px 0 9px 14px;border-color:transparent transparent transparent currentColor;width:0;height:0;margin-left:4px}
+footer{padding:clamp(20px,3vh,36px) 0 0;flex-wrap:wrap}
+h1{margin:0;font:bold italic clamp(2rem,4vw,3.8rem)/1.08 Georgia,serif;letter-spacing:-.055em}
+small{color:#68584b;font-size:.91rem}
+@media(max-width:760px){main{width:94%;padding-top:3vh}figure{aspect-ratio:1.28}footer{align-items:start;flex-direction:column}button{width:40px;height:40px;bottom:10px;right:10px}header,footer{padding-inline:4px}}
+@media(max-height:520px) and (orientation:landscape){main{width:88%}header{padding:8px 0}strong{font-size:1.6rem}figure{aspect-ratio:2.16}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.162.0/examples/jsm/"}}
+</script>
 </head>
 <body>
-  <main>
-    <hr class="rule">
-    <h1>jhic.</h1>
-    <p>Personal projects, interactive demos, and experiments.</p>
-    <p>More to come. <a href="https://github.com/jhic">Find me on GitHub.</a></p>
-  </main>
+<main>
+<header><strong>jhic<span>.</span></strong><a href="https://github.com/jhic">GitHub <span aria-hidden="true">↗</span></a></header>
+<figure aria-label="A claymation short">
+<canvas role="img" aria-label="A dark-haired runner in a striped navy sweater looks back as two goofy, gap-toothed zombies chase him through a sunny cemetery."></canvas>
+<div id="status" role="status">Rolling out the clay…</div>
+<button hidden aria-label="Pause"></button>
+</figure>
+<footer>
+<h1>Just out for a jog<span>.</span></h1>
+<small>Made with <a href="https://threejs.org/">Three.js</a> and <a href="https://github.com/fournarin/claymation">claymation</a> · <a href="https://github.com/jhic/jhic.github.io/blob/main/jog.js">Source</a></small>
+</footer>
+<noscript>Turn on JavaScript to watch the chase.</noscript>
+</main>
+<script type="module">
+const canvas=document.querySelector('canvas'), button=document.querySelector('button'), note=document.querySelector('#status');
+try {
+  const [{mountStage},scene]=await Promise.all([import('./clay/stage/stage.js'), import('./jog.js?v=1')]);
+  const params=new URLSearchParams(), t=new URLSearchParams(location.search).get('t');
+  if(t!==null && Number.isFinite(+t)) params.set('t',String(Math.max(0,+t)%8));
+  await mountStage({canvas,scene,button,note,keys:true,params,maxPixels:1800000});
+  note.remove();
+} catch(error) {
+  note.textContent='The chase couldn’t load. Check your connection and enable WebGL, then reload.';
+  console.error(error);
+}
+</script>
 </body>
 </html>
