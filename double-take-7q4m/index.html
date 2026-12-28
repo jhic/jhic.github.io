@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#faf5e9">
+<title>jhic. — Hold that pose.</title>
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
+<meta name="referrer" content="no-referrer">
+<style>
+*{box-sizing:border-box}
+body{background:#faf5e9;color:#312827;margin:0;font:500 16px/1.5 system-ui,sans-serif}
+main{width:min(92%,1180px,115svh);margin:auto;padding-bottom:2rem}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:.75rem}
+header{padding:clamp(14px,3vh,34px) 0}
+strong{font:850 2.1rem/1.1 system-ui,sans-serif;letter-spacing:-.055em}
+strong span,h1 span{color:#d94d32}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:#b2341c}
+header a{font-weight:650;text-decoration:none}
+header a span{font-size:1.25rem}
+figure{position:relative;isolation:isolate;margin:0;overflow:hidden;border-radius:clamp(16px,2vw,30px);background:#e9dfcf;aspect-ratio:1.50}
+canvas{width:100%;height:100%;display:block}
+#status{position:absolute;inset:0;display:grid;place-items:center;color:#304643;font-weight:650;text-align:center;padding:22px;pointer-events:none}
+button{position:absolute;right:18px;bottom:18px;border:none;border-radius:50%;width:46px;height:46px;color:#352b26;background:#fff9ed;box-shadow:0 3px 5px #48260036;cursor:pointer;font-size:0}
+button:hover{transform:scale(1.06)}
+button:before{content:"";display:inline-block;border:solid currentColor;border-width:0 4px;width:5px;height:16px;border-radius:1px}
+button[aria-label=Play]:before{border-width:9px 0 9px 14px;border-color:transparent transparent transparent currentColor;width:0;height:0;margin-left:4px}
+footer{padding:clamp(20px,3vh,36px) 0 0;flex-wrap:wrap}
+h1{margin:0;font:bold italic clamp(2rem,4vw,3.8rem)/1.08 Georgia,serif;letter-spacing:-.055em}
+small{color:#68584b;font-size:.91rem}
+@media(max-width:760px){main{width:94%;padding-top:3vh}figure{aspect-ratio:.82}footer{align-items:start;flex-direction:column}button{width:40px;height:40px;bottom:10px;right:10px}header,footer{padding-inline:4px}}
+@media(max-height:520px) and (orientation:landscape){main{width:88%}header{padding:8px 0}strong{font-size:1.6rem}figure{aspect-ratio:1.85}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.162.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.162.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<main>
+<header><strong>jhic<span>.</span></strong><a href="/">← Home</a></header>
+<figure aria-label="A claymation short">
+<canvas role="img" aria-label="Two friends with conference passes pose for a picture in a bright lobby. They blink, exchange looks, then smile at the camera again."></canvas>
+<div id="status" role="status">Rolling out the clay…</div>
+<button hidden aria-label="Pause"></button>
+</figure>
+<footer>
+<h1>Hold that pose<span>.</span></h1>
+<small>Made with <a href="https://threejs.org/">Three.js</a> and <a href="https://github.com/fournarin/claymation">claymation</a></small>
+</footer>
+<noscript>Turn on JavaScript to watch the scene.</noscript>
+</main>
+<script type="module">
+// "Two friends pause by a sculpture in the convention hall for a photo that takes a little too long."
+export const meta = {
+  size: [1440,960], seconds: 12, loop: true, fps: 12, still: 0,
+  light:'studio',set:{size:8,backdrop:0xf2e2c7,shadowSize:4.7,lampSize:.097},
+  lens:{focus:.56,band:.344,blur:2.8,grain:.022,vignette:.146}
+};
+
+export function build({THREE: T, kit, scene, camera, aspect, set}) {
+  const {sd, op, piece} = kit;
+  const {sin, cos, PI, sqrt, max, min} = Math, tau = 2*PI;
+  const cream=0xfff7de, dark=0x26242d, blue=0xa6c8eb, plum=0x4a2730;
+  let seed=32;
+  function put(parent, o, x=0,y=0,z=0) {
+    parent.add(o); o.position.set(x,y,z); return o;
+  }
+  const group=(parent,...p)=>put(parent,new T.Group(),...p);
+  const models=new Map(), materials=new Map();
+  function mat(c) {
+    if(!materials.has(c)) materials.set(c,kit.clay(c,{scale:1.27,detail:.57,prints:.54,boil:.0015}));
+    return materials.get(c);
+  }
+  function cast(parent,geometry,color,x,y,z) {
+    const mesh=put(parent,new T.Mesh(geometry,mat(color)),x,y,z);
+    mesh.castShadow=mesh.receiveShadow=true; return mesh;
+  }
+  function model(parent,key,f,b,c,d,x,y,z,opts={}) {
+    if (!models.has(key)) models.set(key,piece(f,b,c,{floor:null,detail:d,seed:seed++,lumps:.65,dents:2,...opts}));
+    return put(parent,models.get(key).clone(),x,y,z);
+  }
+  const sphere = new T.SphereGeometry(1,20,14);
+  function oval(parent,c,x,y,z,a,b=a,d=a) {
+    const o=cast(parent,sphere,c,x,y,z); o.scale.set(a,b,d); return o;
+  }
+  function block(parent,c,x,y,z,a,b,d,r) {
+    const key=[c,a,b,d,r].join('/');
+    return model(parent,key,sd.box(0,0,0,a,b,d,r),[-a-.04,-b-.04,-d-.04,a+.04,b+.04,d+.04],c,
+      min(72,max(12,2/min(a,b,d))),x,y,z,{lumps:.36});
+  }
+  function rope(parent,c,points,r,end=r) {
+    const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)));
+    const geo=new T.TubeGeometry(path,Math.max(9,points.length*3),r,9,false);
+    const a=geo.attributes.position;
+    for(let i=0;i<a.count;i++){
+      const u=Math.floor(i/10)/geo.parameters.tubularSegments;
+      const v=new T.Vector3().fromBufferAttribute(a,i).lerp(path.getPointAt(u),u*(1-end/r));
+      a.setXYZ(i,v.x,v.y,v.z);
+    }
+    geo.computeVertexNormals();
+    cast(parent,geo,c,0,0,0);
+    oval(parent,c,...points[0],r); oval(parent,c,...points.at(-1),end);
+  }
+
+  const ball=sd.ellipsoid;
+  const arch=(p,c,x,y,z,width,height,depth,r)=>{
+    const a=[];
+    for(let i=0;i<=32;i++){
+      const u=tau*i/32;
+      a.push([x+width*Math.sign(cos(u))*Math.abs(cos(u))**.6,
+        y+height*Math.sign(sin(u))*Math.abs(sin(u))**.72,z+depth*cos(u)]);
+    }
+    rope(p,c,a,r);
+  };
+
+  function face(person,left,skin) {
+    const h=group(person,0,left?1.52:1.61,.033);
+    const hair=left?0x847572:0x30242a;
+    const scalp=ball(0,.043,0,.549,.541,.49);
+    const chin=ball(0,-.196,.036,left?.493:.462,.346,.421);
+    const shape=op.blend(.112,scalp,chin,
+      ball(0,-.061,.49,left?.102:.092,.082,.112),
+      ...[-1,1].map(s=>ball(s*.29,-.136,.272,.171,.15,.13)));
+    model(h,'face'+left,shape,[-.65,-.62,-.58,.65,.66,.68],skin,42,0,0,0,
+      {material:{hand:1,grip:.21,boil:.0016},flats:9,lumps:.56});
+    const eyes=[],brows=[];
+    for(const s of [-1,1]) {
+      oval(h,skin,s*.531,-.056,-.008,.099,.139,.085);
+      oval(h,left?0xe69278:0xcc735c,s*.551,-.056,.057,.052,.084,.021);
+      const eye=put(h,kit.eye(left?.112:.117,{pupilSize:.526,white:0xfff9ec,pupil:0x282127}),s*.189,.036,.449);
+      eyes.push(eye);
+      const brow=group(h,s*.194,left?.257:.222,.401);
+      rope(brow,hair,[[-s*.091,-.011,.031],[-s*.019,.019,.009],[s*.052,.014,-.021],[s*.115,-.018,-.055]],left?.022:.034,left?.016:.023);
+      brows.push(brow);
+      const blush=oval(h,left?0xf0967d:0xde806c,s*.324,-.14,.393,.079,.035,.018);
+      blush.rotation.y=s*.53;
+      if(left) {
+        arch(h,0x352f33,s*.203,.026,.551,.176,.128,-s*.051,.019);
+        rope(h,0x393739,[[s*.374,.077,.508],[s*.47,.076,.31],[s*.546,.024,.01]],.018);
+      }
+    }
+    if(left) {
+      rope(h,dark,[[-.042,.04,.598],[0,.056,.607],[.042,.04,.598]],.018);
+      // Silver sideburns with a soft receding hairline.
+      const horseshoe=op.blend(.08,ball(0,.181,-.255,.531,.426,.298),
+        ...[-1,1].map(s=>sd.capsule([s*.416,.335,-.07],[s*.506,.057,-.022],.115,.071)));
+      model(h,'silver',horseshoe,[-.64,-.34,-.62,.64,.68,.17],hair,29,0,0,0,{lumps:.93});
+      for(const s of [-1,1])for(let k=0;k<3;k++){
+        const lock=oval(h,k===1?0xc7b9ae:0xa79c96,s*(.459+.018*k),.274-.067*k,.038,.056,.12,.043);
+        lock.rotation.z=s*.36;
+      }
+      for(let i=0;i<4;i++) {
+        const lock=oval(h,i%2?0x9b9086:hair,-.18+.102*i,.527+.026*sin(i),-.006,.177,.067,.172);
+        lock.rotation.z=.21-.08*i;
+      }
+    } else {
+      const wave=op.blend(.085,ball(0,.347,-.105,.564,.357,.475),
+        ball(0,.089,-.256,.546,.48,.296),
+        ...[-1,1].map(s=>sd.capsule([s*.424,.318,.035],[s*.511,.006,.013],.124,.065)));
+      model(h,'wave',wave,[-.68,-.48,-.66,.68,.81,.49],hair,32,0,0,0,{lumps:1.07,flats:14});
+      for(let i=0;i<7;i++) {
+        const a=(i-3)/3;
+        const curl=oval(h,[0x34252a,0x38282b,0x302428][i%3],
+          a*.411,.518-.169*a*a+.039*sin(i*2),.305-.119*a*a,.163,.136+.029*cos(i),.154);
+        curl.rotation.z=.41*sin(i);
+      }
+      for(let k=0;k<4;k++)oval(h,hair,-.28+k*.181,.612+.033*sin(k*1.8),.102,.174,.116,.183);
+    }
+    // Pinch the smile into a curved strip following the cheeks.
+    const smile=group(h,0,-.211,.448);
+    const points=[];
+    for(let i=-6;i<=6;i++) {const a=i/6;points.push([a*.195,.065*a*a-.041,-.048*a*a]);}
+    rope(smile,plum,points,.019);
+    if(!left){
+      oval(smile,plum,0,-.027,-.009,.157,.06,.029);
+      oval(smile,cream,0,-.012,.013,.128,.023,.016);
+    }
+    return {h,eyes,brows,smile};
+  }
+
+  function outfit(left) {
+    const skin=left?0xf4b58e:0xe4a17c, shirt=left?0xc2c8e7:0x242737;
+    const pants=left?0x737583:0x292934, shoe=left?0x302e35:0xfcf4df;
+    const base=group(scene,left?-.645:.658,0,left?.023:0);
+    base.name=left?'Coffee':'Sneakers';
+    base.rotation.y=left?.103:-.117;
+    const body=group(base,0,1.15,0);
+    const {h,eyes,brows,smile}=face(body,left,skin);
+    const height=left?1.025:1.112;
+    const torso=op.blend(.122,ball(0,.42,0,left?.462:.429,.642,left?.353:.302),
+      sd.capsule([-.27,height-.24,0],[.27,height-.24,0],.245),
+      sd.box(0,.065,0,.41,.135,.282,.118));
+    model(body,'torso'+left,torso,[-.63,-.285,-.451,.63,1.263,.451],shirt,34,0,0,0,{flats:10});
+    oval(body,skin,0,height,.027,.194,.225,.189);
+    oval(base,pants,0,1.023,0,.419,.215,.266);
+    for(const s of [-1,1]){
+      const leg=group(base,s*.224,1.03,0);
+      leg.rotation.z=s*(left?(s<0?.128:.022):.067);
+      const legform=op.blend(.064,sd.capsule([0,0,0],[0,-.79,.01],.193,.136),
+        sd.cylinder(0,-.787,.009,.153,.084,.052));
+      model(leg,'leg'+left,legform,[-.26,-.945,-.236,.26,.252,.271],pants,29,0,0,0);
+      const foot=group(base,s*.224+sin(leg.rotation.z)*.84,.133,s*(left?-.055:.05));
+      foot.rotation.y=s*.245;
+      block(foot,shoe,0,.016,.061,.165,.116,.252,.098);
+      block(foot,left?0x231e24:0xe7d9bd,0,-.087,.071,.169,.046,.265,.044);
+      for(let i=0;i<3;i++) oval(foot,left?0x48424b:0xfffcf2,0,.125-i*.009,.078+i*.051,.106,.016,.018);
+      const collar=block(body,left?0xdde4f8:blue,s*.109,height-.104,.226,.086,.123,.045,.031);
+      collar.rotation.z=-s*.49;
+    }
+
+    const seam=left?0xe2e0f2:0x495161;
+    rope(body,seam,[[0,-.026,.29],[0,.24,left?.341:.293],[0,.49,left?.353:.302],[0,height-.158,.236]],.013);
+    if(left)for(let i=0;i<5;i++)oval(body,cream,0,.096+i*.149,.36-.034*(i-2)**2,.022);
+    if(left) {
+      block(body,0x394254,0,.531,-.35,.433,.535,.201,.148);
+      for(const s of [-1,1]) {
+        rope(body,0x3c414b,[[s*.31,.792,-.378],[s*.323,1.006,-.137],[s*.345,1.013,.097],[s*.37,.812,.219],[s*.405,.54,.192],[s*.476,.311,-.121]],.067);
+        block(body,0x737477,s*.368,.734,.271,.055,.035,.018,.016);
+      }
+    }
+    // Lanyards and anonymous paper passes.
+    const bz=left?.396:.35;
+    for(let s of [-1,1]) rope(body,0xfff8e7,[[s*.21,height-.009,.14],[s*.194,height-.118,.258],[s*.141,.737,bz-.059],[s*.048,.554,bz],[0,.493,bz+.021]],.022);
+    const tag=group(body,0,.502,bz+.018);
+    block(tag,0x8198ae,0,0,0,.042,.033,.018,.013);
+    block(tag,cream,0,-.141,0,.109,.135,.017,.012);
+    block(tag,left?0x52abb9:0x6e81ae,0,-.044,.018,.105,.026,.008,.007);
+    for(let k=0;k<2;k++)oval(tag,0x9eabbc,-.012*k,-.118-.04*k,.019,.071-.012*k,.009,.004);
+    for(let i=0;i<4;i++)oval(tag,[0xe05f37,0x91b847,0x4185bf,0xf8b12c][i],-.057+i*.038,-.225,.017,.019,.015,.008);
+
+    // Sleeves end at the shirt cuffs, fingers curl around the cup or tuck into pockets.
+    for(let s of [-1,1]){
+      const coffee=left&&s===-1;
+      const p=[s*.423,height-.249,0], elbow=[s*(coffee?.632:.58),coffee?.389:.345,coffee?.164:.009];
+      const wrist=coffee?[-.525,.472,.477]:[s*.435,.07,.195];
+      const upper=sd.capsule(p,elbow,.153,.126);
+      const lower=sd.capsule(elbow,wrist,.127,.105);
+      model(body,'arm'+[left,s],op.blend(.079,upper,lower),[s<0?-.84:.199,-.124,-.232,s<0?-.19:.84,1.12,.645],shirt,29,0,0,0);
+      const cuff=oval(body,left?0xdce2f8:blue,...wrist,.127,.081,.127);
+      cuff.rotation.x=coffee?1.281:-.55;cuff.rotation.z=coffee?0:-s*.46;
+      if(!coffee) {
+        const hand=oval(body,skin,s*.421,-.03,.22,.087,.135,.073);
+        hand.rotation.z=-s*.27;
+        oval(body,skin,s*.352,.014,.255,.035,.072,.041).rotation.z=-s*.48;
+      }
+    }
+    if(left) {
+      const coffee=group(body,-.443,.502,.622);
+      coffee.rotation.z=.042;
+      model(coffee,'cup',sd.cone(0,-.171,0,.107,.145,.346,.016),[-.2,-.24,-.2,.2,.245,.2],cream,44,0,0,0,{lumps:.23});
+      oval(coffee,0xf7f3e9,0,.174,0,.157,.046,.157);
+      oval(coffee,0xb48053,0,-.027,0,.13,.096,.133);
+      oval(coffee,skin,-.098,-.014,-.046,.106,.109,.109);
+      for(let k=0;k<3;k++)oval(coffee,skin,-.073,-.084+.052*k,.092,.111-k*.006,.035,.048).rotation.z=.12;
+      oval(coffee,skin,-.115,.065,-.006,.066,.071,.052);
+    }
+    return {body,h,eyes,brows,tag,smile,left};
+  }
+
+  // The atrium, built in layers so the portrait stays in front of the four blocks.
+  set.fill.intensity=1.54;
+  set.fill.color.set(0xfffaf2);
+  set.key.position.set(-4.4,7.3,5.9);
+  set.backdrop.visible=false;
+  scene.background=new T.Color(0xf5e7ce);
+  scene.fog=new T.Fog(0xffefd9,10.5,20);
+  function slab(p,c,x,y,z,w,h,d){
+    return cast(p,new T.BoxGeometry(w,h,d),c,x,y,z);
+  }
+  const floor=slab(scene,0xe4d7c2,0,-.081,0,32,.16,30);
+  floor.castShadow=false;
+  const lobby=group(scene,0,0,-4.75);
+  for(let k=-5;k<=5;k++) {
+    const x=k*1.52;
+    slab(lobby,k%2?0xe4dfd6:0xf8f2df,x,3,0,1.51,6,.226);
+    slab(lobby,0xb8ae99,x,.081,.131,1.515,.166,.064);
+    slab(lobby,0xfff8e9,x+.551,2.97,.28,.246,6,.484);
+    if(k%2===0)slab(lobby,k===2?0x91b160:0xb74e3a,x,3.73,.137,1.5,.082,.055);
+  }
+  for(let k=-5;k<=5;k++) {
+    slab(scene,0xd0c4b4,0,0,k*1.43,25,.004,.012).rotation.y=.138;
+    slab(scene,0xd0c4b4,k*1.43,0,0,.012,.004,25).rotation.y=.138;
+  }
+  for(let k=0;k<3;k++){
+    const p=group(scene,2.31+k*1.36,0,-2.92-k*.704);
+    slab(p,0xf2e7ce,.6,2.83,0,.387,5.7,.7);
+    block(p,0x514859,0,2.574,.078,.34,1.1,.068,.055);
+    const cols=[[0x445f9d,0x7073a0,0xd57850],[0x428a9d,0x6cb4ad,0xe3af51],[0x6b6f98,0x8397b4,0xc7a7b6]][k];
+    for(let j=0;j<3;j++)slab(p,cols[j],0,3.25-j*.68,.152,.58,.683,.021);
+  }
+  const sign=group(scene,-2.096,0,-1.72);sign.rotation.y=-.33;
+  block(sign,0xbaa087,0,.326,0,1.759,.328,.7,.063);
+  block(sign,0xd5b596,0,.657,0,1.779,.067,.727,.062);
+  slab(sign,0x625956,0,2.078,0,.094,2.94,.122);
+  for(let i=0;i<4;i++){
+    const x=i%2?.689:-.689,y=i<2?2.935:1.552;
+    block(sign,[0xd95135,0x91b84d,0x4784c6,0xf7af37][i],x,y,0,.635,.637,.245,.059);
+  }
+  // A potted plant at the end of the hall.
+  const pot=group(scene,2.405,0,-1.66);
+  model(pot,'plant pot',sd.cone(0,0,0,.253,.336,.59,.04),[-.41,-.07,-.41,.41,.66,.41],0xbb7154,25,0,0,0);
+  oval(pot,0x704836,0,.589,0,.307,.042,.308);
+  for(let i=0;i<10;i++) {
+    const stem=group(pot,0,.559,0);
+    stem.rotation.y=i*2.4;
+    stem.rotation.z=.24+.91*(i/10);
+    const size=.631-.031*i;
+    oval(stem,[0x609365,0x49806b,0x9cb954][i%3],0,size-.04,0,.141,size,.071);
+  }
+
+  const friends=[outfit(true),outfit(false)];
+  const smooth=(t,a,b)=>T.MathUtils.smoothstep(t,a,b);
+  const glance=(t,start,stop)=>smooth(t,start,start+.42)*(1-smooth(t,stop,stop+.42));
+  function update(t) {
+    const u=t*tau/12;
+    for(const {body,h,eyes,brows,tag,smile,left} of friends){
+      const side=left?1:-1, w=u*(left?3:4)+(left?.51:1.6);
+      const first=left?3.12:3.69,second=left?9.54:9.16;
+      const look=dt=>glance(t+dt,first,left?5.55:5.15)+glance(t+dt,second,left?10.53:10.26);
+      const g=look(0),eyesFirst=look(.17);
+      const blinkTimes=left?[1.25,3.25,5.83,8.42,10.75]:[.6667,2.58,4.93,7.42,9.17,11.42];
+      let blink=0;
+      for(const at of blinkTimes)blink=max(blink,1-smooth(Math.abs(t-at),.025,.144));
+      body.position.y=1.15+.011*sin(w);
+      body.rotation.z=.01*sin(w)-side*.023*g;
+      h.rotation.order='YXZ';
+      h.rotation.y=side*(-.057+.822*g)+.018*sin(w);
+      h.rotation.x=-.041+.014*sin(w+.55)-side*.059*g+.046*sin(6*u)*g;
+      h.rotation.z=side*(.021+.056*g)+.012*cos(w);
+      eyes.forEach((eye,i)=>{
+        eye.rotation.y=side*(.03+.52*eyesFirst)+.017*cos(5*u)-.05*(i===1?1:-1);
+        eye.rotation.x=-.029-side*.095*eyesFirst;
+        eye.scale.y=1-.963*blink;
+        brows[i].position.y=(left?.257:.222)+.033*g*(i===1?.72:1.15)-.008*blink;
+      });
+      smile.scale.y=1+.158*g;
+      tag.rotation.z=side*.036+.026*sin(w+.56);
+    }
+  }
+  function resize(a) {
+    kit.frame(camera,a,{target:[0,1.743,0],dir:[0,.066,1],width:3.375,height:4.226,fov:26,tallFov:26});
+    scene.fog.near=camera.position.z+1.53;
+    scene.fog.far=scene.fog.near+7.65;
+  }
+  resize(aspect);
+  return {update,resize};
+}
+
+const canvas=document.querySelector('canvas'), button=document.querySelector('button'), note=document.querySelector('#status');
+try {
+  const {mountStage}=await import('../clay/stage/stage.js');
+  const scene={meta,build};
+  const params=new URLSearchParams(), t=new URLSearchParams(location.search).get('t');
+  if(t!==null && Number.isFinite(+t)) params.set('t',String(Math.max(0,+t)%meta.seconds));
+  await mountStage({canvas,scene,button,note,keys:true,params,maxPixels:1800000});
+  note.remove();
+} catch(error) {
+  note.textContent='The scene couldn’t load. Check your connection and enable WebGL, then reload.';
+  console.error(error);
+}
+</script>
+</body>
+</html>
