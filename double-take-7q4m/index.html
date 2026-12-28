@@ -219,8 +219,9 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
       block(body,0x394254,0,.531,-.35,.433,.535,.201,.148);
       for(const s of [-1,1]) {
         rope(body,0x3c414b,[[s*.31,.792,-.378],[s*.323,1.006,-.137],[s*.345,1.013,.097],[s*.37,.812,.219],[s*.405,.54,.192],[s*.476,.311,-.121]],.067);
-        block(body,0x737477,s*.368,.734,.271,.055,.035,.018,.016);
       }
+      // Preserve the clay texture seeds for the rest of the cast after removing the buckle.
+      seed++;
     }
     // Lanyards and anonymous paper passes.
     const bz=left?.396:.35;
