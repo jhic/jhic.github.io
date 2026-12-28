@@ -172,12 +172,42 @@ export function build({THREE: T, kit, scene, camera, aspect, set}) {
     }
     // Pinch the smile into a curved strip following the cheeks.
     const smile=group(h,0,-.225,.469);
-    const points=[];
-    for(let i=-6;i<=6;i++) {const a=i/6;points.push([a*.191,.071*a*a-.041,-.023*a*a]);}
-    rope(smile,plum,points,.019);
-    if(!left){
-      oval(smile,plum,0,-.027,-.012,.157,.06,.031);
-      oval(smile,cream,0,-.012,.012,.119,.021,.015);
+    if(left) {
+      const points=[];
+      for(let i=-6;i<=6;i++) {const a=i/6;points.push([a*.191,.071*a*a-.041,-.023*a*a]);}
+      rope(smile,plum,points,.019);
+    } else {
+      // Sculpt a single curved grin. Inlay the ivory strip on the same
+      // surface so the teeth stay flush from every angle.
+      const grin=new T.SphereGeometry(1,32,48);
+      const pos=grin.attributes.position;
+      const lips=[],teeth=[];
+      for(let i=0;i<=48;i++) {
+        const u=cos(PI*i/48), span=sin(PI*i/48);
+        const taper=sqrt(max(.01,1-(u/cos(PI/6))**4));
+        for(let j=0;j<=32;j++) {
+          let a=tau*j/32;
+          // The top and bottom of the strip meet just inside each corner.
+          if(j<=4) a+=.47*(1-taper)*j/4;
+          else if(j<=9) a=PI/4+.47*(1-taper)+(j-4)*PI/16*taper;
+          else if(j<16) a-=(5*PI/16-.47)*(1-taper)*(16-j)/7;
+          pos.setXYZ(i*33+j,.201*u,-.038+.074*u*u+.05*span*(1-.52*u*u)*cos(a),
+            -.031*u*u+.018*span*sin(a));
+        }
+      }
+      grin.computeVertexNormals();
+      // Keep the original triangle winding and share normals at the enamel edge.
+      const index=grin.index.array;
+      for(let i=0;i<index.length;i+=3) {
+        const ids=[index[i],index[i+1],index[i+2]];
+        const col=min(...ids.map(k=>k%33)), row=Math.floor(min(...ids)/33);
+        (col>=4 && col<9 && row>=8 && row<40 ? teeth : lips).push(...ids);
+      }
+      grin.setIndex(lips.concat(teeth));
+      grin.addGroup(0,lips.length,0);
+      grin.addGroup(lips.length,teeth.length,1);
+      const mouth=put(smile,new T.Mesh(grin,[mat(plum),mat(0xfff3dc)]));
+      mouth.castShadow=mouth.receiveShadow=true;
     }
     return {h,eyes,lids,brows,smile};
   }
